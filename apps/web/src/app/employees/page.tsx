@@ -1,8 +1,9 @@
 'use client';
 
-import { Alert, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, Group, Modal, Pagination, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { notifications } from '@mantine/notifications';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { EmployeeForm } from '@/components/EmployeeForm';
 import { formatMoney, formatNumber, request, type Employee, type Reference } from '@/lib/api';
@@ -23,6 +24,7 @@ export default function EmployeesPage() {
   const [sort, setSort] = useState('fullName:asc');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Employee | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Employee | null>(null);
 
   const [sortField, order] = sort.split(':');
   const query = new URLSearchParams({ search: debouncedSearch, sort: sortField!, order: order!, page: String(page), pageSize: String(PAGE_SIZE) });
@@ -109,7 +111,10 @@ export default function EmployeesPage() {
                 <Table.Td ta="right">{formatMoney(employee.salary, employee.currency)}</Table.Td>
                 <Table.Td>{employee.hireDate}</Table.Td>
                 <Table.Td>
-                  <Button size="compact-sm" variant="subtle" onClick={() => setEditing(employee)}>Edit</Button>
+                  <Group gap={4} wrap="nowrap" justify="flex-end">
+                    <Button size="compact-sm" variant="subtle" onClick={() => setEditing(employee)}>Edit</Button>
+                    <Button size="compact-sm" variant="subtle" color="red" onClick={() => setDeleting(employee)}>Delete</Button>
+                  </Group>
                 </Table.Td>
               </Table.Tr>
             ))}
@@ -122,6 +127,29 @@ export default function EmployeesPage() {
       {editing && reference.data && (
         <EmployeeForm employee={editing === 'new' ? null : editing} reference={reference.data} onClose={() => setEditing(null)} />
       )}
+      {deleting && <DeleteDialog employee={deleting} onClose={() => setDeleting(null)} />}
     </Stack>
+  );
+}
+
+function DeleteDialog({ employee, onClose }: { employee: Employee; onClose: () => void }) {
+  const client = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () => request(`/employees/${employee.id}`, 'DELETE'),
+    onSuccess: () => {
+      notifications.show({ color: 'green', message: `${employee.fullName} was deleted` });
+      void client.invalidateQueries();
+      onClose();
+    },
+  });
+  return (
+    <Modal opened onClose={onClose} title={`Delete ${employee.fullName}?`} centered>
+      <Text size="sm">They will no longer appear in the list or in the salary insights.</Text>
+      {remove.isError && <Alert mt="md" color="red">{remove.error.message}</Alert>}
+      <Group justify="flex-end" mt="md">
+        <Button variant="default" onClick={onClose}>Cancel</Button>
+        <Button color="red" loading={remove.isPending} onClick={() => remove.mutate()}>Delete</Button>
+      </Group>
+    </Modal>
   );
 }
