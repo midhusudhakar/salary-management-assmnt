@@ -1,6 +1,7 @@
 # Salary Manager
 
-**Demo video:** [watch the 49-second demo](docs/demo.mp4)
+**Demo video:** [Download salary-manager-demo.mp4](docs/salary-manager-demo.mp4?raw=true) (49 seconds, 1.8 MB) and open it on your computer.
+
 
 Employee records and salary insights for the HR Manager of an organisation with 10,000 people.
 
