@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Installs what this project needs and is missing on this machine. For Ubuntu, Debian and macOS.
+# It never replaces a Node.js that is already here. Version 18 is enough, because the app and its tests run in containers.
 set -euo pipefail
 
 has_docker() { docker compose version >/dev/null 2>&1 && docker buildx version >/dev/null 2>&1; }
-has_node() { command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ]; }
+has_node() { command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 18 ]; }
 
 case "$(uname -s)" in
   Darwin)
@@ -28,5 +29,6 @@ case "$(uname -s)" in
 esac
 
 npm ci
+npm ci --prefix tests
 echo "USER_ID=$(id -u)" > .env # so files that the container writes belong to you
 echo 'Ready. Start the application with: make dev'

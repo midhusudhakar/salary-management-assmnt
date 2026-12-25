@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup dev restart logs psql seed test typecheck build up down clean
+.PHONY: help setup dev restart logs psql seed test apitest uitest report typecheck build up down clean
 
 export PORT ?= 3000
 DEV := docker compose
@@ -34,9 +34,19 @@ seed: ## Delete all development employees and create 10,000 new ones
 test: ## Run the unit tests in the development container
 	$(DEV) exec -T app npm test -w api
 
+apitest: build ## Build, start, seed, run the API tests and write a report
+	./scripts/run-tests.sh api
+
+uitest: build ## The same for the tests in a real browser
+	./scripts/run-tests.sh ui
+
+report: ## Open the report of the last test run
+	@xdg-open reports/html/index.html 2>/dev/null || open reports/html/index.html
+
 typecheck: ## Check the types in all code
 	npm run typecheck -w api
 	npm run typecheck -w web
+	npm run typecheck --prefix tests
 
 build: ## Build the image, for development and production
 	$(DEV) build
