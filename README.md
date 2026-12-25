@@ -1,5 +1,7 @@
 # Salary Manager
 
+**Demo video:** [watch the 49-second demo](docs/demo.mp4)
+
 Employee records and salary insights for the HR Manager of an organisation with 10,000 people.
 
 **Built with** Next.js and Mantine, Node.js and Express, PostgreSQL, Redis (cache and queue), Docker and Playwright.
