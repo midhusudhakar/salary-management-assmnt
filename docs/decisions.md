@@ -11,7 +11,7 @@
 serve more users, so for that we switch to external data stores.
 
 **One image for development and production.** Nobody can deploy the wrong one, and we test exactly what we ship. The price is
-size: it also carries the development tools, and PostgreSQL and Redis even where external ones are used.
+a big image, about 1.9 GB: it also carries the development tools, and PostgreSQL and Redis even where external ones are used.
 
 **Docker Compose before Kubernetes.** Many containers with shared data stores already show that the app can grow, and anyone can try
 it with one command. The price is that everything runs on one machine and nothing grows by itself. Kubernetes can come later.
@@ -39,3 +39,16 @@ differ from yesterday's without any change in pay.
 **No pay gaps for groups under five.** A small group says little, and could reveal what one person earns.
 
 **No sign-in.** It is not in the brief, and doing it halfway is worse than not at all. It comes first before real use.
+
+**Databases are downloaded during the image build.** PostgreSQL and Redis come from their official Docker images, fixed to
+PostgreSQL 17 and Redis 7.4. A smaller update can still arrive with a later build, and a build needs the internet. It would be
+safer to install them from installation files that we downloaded once and keep ourselves, so that a new version can't cause a
+surprise. The price would be storing those files and updating them by hand for security fixes.
+
+## What works well
+
+- **Internal and external databases.** The same image uses its own PostgreSQL and Redis, or external ones, by settings only.
+- **Scaling can be tested locally.** `make up-scaled` runs many containers with Docker alone, without Kubernetes.
+- **API and UI tests with Playwright.** `make apitest` and `make uitest` test the real image from the outside.
+- **A cache in the API.** Insights come from Redis until an employee changes.
+- **A queue for heavy work.** Imports run in the background, are tried again after a failure, and don't hold up the API.

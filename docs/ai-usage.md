@@ -9,20 +9,15 @@ every step on my own machine before pushing it, and asked for changes where I wa
 
 The assessment brief, and these requirements:
 
-1. The architecture should show system design skills.
-2. It must be highly scalable, with Docker for development and for deployment on Kubernetes.
-3. Use a queue and a cache.
-4. Use Make for machine setup, image builds and every other task that we repeat.
-5. PostgreSQL, the queue and the cache run inside the single container with the backend and the frontend. When it scales, the
+1. Use Make for machine setup, image builds and every other task that we repeat.
+2. PostgreSQL, the queue and the cache run inside the single container with the backend and the frontend. When it scales, the
    app connects to external ones.
-6. Seed on a fresh start only, not after a restart.
-7. Test the API with Playwright. `make apitest` builds the image, starts the app, seeds, runs the tests and writes a report.
-8. Node.js and Express for the backend, Next.js and Mantine for the frontend.
-9. Build it step by step, and push after each concept.
+3. Seed on a fresh start only, not after a restart.
+4. Test the API with Playwright. `make apitest` builds the image, starts the app, seeds, runs the tests and writes a report.
+5. Node.js and Express for the backend, Next.js and Mantine for the frontend.
 
 ## Where I steered it
 
-- Claude first produced the whole application at once. I stopped that and had it rebuilt in small steps that I could follow and test.
 - Claude started with a separate PostgreSQL container for development. I had PostgreSQL moved into our own image, so that
   development runs the same way as the single container.
 - Claude made separate images for development and production. I had them replaced by one image with a setting for the mode, so that
