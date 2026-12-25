@@ -7,7 +7,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
-const PAGES = [{ href: '/employees', label: 'Employees' }];
+const PAGES = [
+  { href: '/employees', label: 'Employees' },
+  { href: '/insights', label: 'Salary insights' },
+];
 
 export function Shell({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
