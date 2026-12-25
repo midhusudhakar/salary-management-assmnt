@@ -1,0 +1,17 @@
+# Production: the whole system in one container, using the compiled code in the same image.
+# Start it with `make up`, which builds the image first.
+name: salary-manager-prod
+services:
+  app:
+    image: salary-manager
+    environment:
+      APP_ENV: production
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+volumes:
+  data:

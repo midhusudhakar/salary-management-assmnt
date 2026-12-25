@@ -1,7 +1,11 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build dev restart logs psql seed test typecheck down clean
+.PHONY: help setup dev restart logs psql seed test typecheck build up down clean
 
+export PORT ?= 3000
 DEV := docker compose
+PROD := docker compose -f compose.prod.yaml
+# An empty file that remembers when we last built the image
+BUILT := node_modules/.image-built
 
 help: ## Show all commands
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -9,35 +13,48 @@ help: ## Show all commands
 setup: ## Install Docker, Node.js and the project's packages where missing
 	./scripts/setup.sh
 
-build: ## Build the image
-	$(DEV) build
-
-dev: ## Build and start for development, with live reload
-	$(DEV) up -d --build --wait
+dev: $(BUILT) ## Start for development, with live reload
+	$(PROD) down
+	$(DEV) up -d --wait
 	@echo "Open http://localhost:3000"
 
-restart: ## Restart the container and keep the data
+restart: ## Restart the development container and keep the data
 	$(DEV) restart
 	$(DEV) up -d --wait
 
-logs: ## Follow the logs
+logs: ## Follow the development logs
 	$(DEV) logs -f
 
-psql: ## Open the database
+psql: ## Open the development database
 	$(DEV) exec app psql
 
 seed: ## Delete all development employees and create 10,000 new ones
 	$(DEV) exec -T app npm run seed -w api -- --reset
 
-test: ## Run the unit tests in the container
+test: ## Run the unit tests in the development container
 	$(DEV) exec -T app npm test -w api
 
 typecheck: ## Check the types in all code
 	npm run typecheck -w api
 	npm run typecheck -w web
 
+build: ## Build the image, for development and production
+	$(DEV) build
+	@mkdir -p node_modules && touch $(BUILT)
+
+# Development reads your code directly, so it needs a new image only when one of these files changes.
+$(BUILT): Dockerfile package.json package-lock.json $(wildcard apps/*/package.json docker/*)
+	$(MAKE) build
+
+up: build ## Build and start in production mode
+	$(DEV) down
+	$(PROD) up -d --wait
+	@echo "Open http://localhost:$(PORT)"
+
 down: ## Stop everything and keep the data
 	$(DEV) down
+	$(PROD) down
 
 clean: ## Stop everything and DELETE all data
 	$(DEV) down -v
+	$(PROD) down -v

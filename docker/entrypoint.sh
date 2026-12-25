@@ -3,6 +3,14 @@
 # so that Docker or Kubernetes notices and starts it again.
 set -Eeuo pipefail
 
+# The mode: production runs the compiled code, development runs the source code and reloads it.
+MODE="${APP_ENV:-production}"
+case "$MODE" in
+  development | production) echo "Mode: $MODE" ;;
+  *) echo "APP_ENV must be development or production, not '$MODE'" >&2; exit 1 ;;
+esac
+export NODE_ENV="$MODE"
+
 apps=()
 stores=()
 
@@ -37,12 +45,24 @@ for _ in {1..300}; do
   sleep 0.2
 done
 
-npm run migrate -w api
-npm run seed -w api # does nothing unless the database is new
-npm run dev -w api &
-apps+=($!)
-npm run dev -w web &
-apps+=($!)
+if [[ "$MODE" == production ]]; then
+  # The compiled code
+  cd /app/apps/api
+  node dist/migrate.js
+  node dist/seed.js # does nothing unless the database is new
+  node dist/server.js &
+  apps+=($!)
+  (cd /app/apps/web/.next/standalone/apps/web && HOSTNAME=0.0.0.0 PORT=3000 exec node server.js) &
+  apps+=($!)
+else
+  # The source code, reloaded on every change
+  npm run migrate -w api
+  npm run seed -w api
+  npm run dev -w api &
+  apps+=($!)
+  npm run dev -w web &
+  apps+=($!)
+fi
 
 wait -n || true
 echo 'A process stopped, so the container stops too' >&2

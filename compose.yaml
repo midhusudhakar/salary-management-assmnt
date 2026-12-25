@@ -2,12 +2,13 @@
 name: salary-manager
 services:
   app:
-    image: salary-manager-dev
+    image: salary-manager
     build:
       context: .
-      target: dev
       args:
         USER_ID: ${USER_ID:-1000}
+    environment:
+      APP_ENV: development
     ports:
       - "3000:3000" # website
       - "4000:4000" # API
