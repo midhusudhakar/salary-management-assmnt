@@ -6,7 +6,7 @@ Employee records and salary insights for the HR Manager of an organisation with 
 
 ## Start it
 
-You need Docker, and Node.js 18 or newer for `npm`. `make setup` installs what is missing on Ubuntu, Debian and macOS.
+You need Docker, and Node.js 18 or newer for `npm`. `make setup` installs what is missing on Ubuntu and macOS.
 The app and its tests always run on Node.js 22, inside containers.
 
 ```bash
@@ -16,7 +16,8 @@ make up      # build, start and seed, then open http://localhost:3000
 
 Before you start:
 
-- **Ubuntu or Debian:** run `sudo apt-get install -y git make curl`. If `make setup` installs Docker, sign out and in again before `make up`.
+- **Ubuntu 22.04 or 24.04 (64-bit)** is recommended. Other versions may need Docker and Node.js installed by hand.
+- **On Ubuntu:** run `sudo apt-get install -y git make curl`. If `make setup` installs Docker, sign out and in again before `make up`.
 - **macOS:** install [Homebrew](https://brew.sh) first, and open Docker Desktop once after `make setup`.
 - **Windows:** use Ubuntu in WSL.
 
