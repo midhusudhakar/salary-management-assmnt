@@ -21,5 +21,13 @@ function toAppError(error: any): AppError {
     const fields = Object.fromEntries(error.issues.map((issue) => [issue.path.join('.'), issue.message]));
     return new AppError(422, 'Some fields are not valid', fields);
   }
+  // The database makes the final decision about uniqueness, so two requests at once cannot both win.
+  if (error?.constraint === 'employees_email_key') {
+    return new AppError(409, 'This email address is already in use', { email: 'Is already in use' });
+  }
+  if (error?.constraint === 'employees_country_code_fkey') {
+    return new AppError(422, 'Some fields are not valid', { countryCode: 'Is not supported' });
+  }
+  if (error?.type === 'entity.parse.failed') return new AppError(400, 'The request is not valid JSON');
   return new AppError(500, 'Something went wrong. Please try again.');
 }
