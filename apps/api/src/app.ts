@@ -1,5 +1,7 @@
 import express from 'express';
 import { pool } from './db.js';
+import { employees, reference } from './employees.js';
+import { AppError, errorHandler } from './errors.js';
 
 export const app = express();
 app.use(express.json());
@@ -18,3 +20,11 @@ app.get('/readyz', async (_req, res) => {
     res.status(503).json({ status: 'database unavailable' });
   }
 });
+
+app.use('/api/v1/employees', employees);
+app.use('/api/v1/reference', reference);
+
+app.use(() => {
+  throw new AppError(404, 'Not found');
+});
+app.use(errorHandler);
