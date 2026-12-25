@@ -62,6 +62,8 @@ if [[ "$MODE" == production ]]; then
   node dist/seed.js # does nothing unless the database is new
   node dist/server.js &
   apps+=($!)
+  node dist/worker.js &
+  apps+=($!)
   (cd /app/apps/web/.next/standalone/apps/web && HOSTNAME=0.0.0.0 PORT=3000 exec node server.js) &
   apps+=($!)
 else
@@ -69,6 +71,8 @@ else
   npm run migrate -w api
   npm run seed -w api
   npm run dev -w api &
+  apps+=($!)
+  npm run worker -w api &
   apps+=($!)
   npm run dev -w web &
   apps+=($!)

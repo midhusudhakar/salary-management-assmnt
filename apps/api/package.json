@@ -8,9 +8,11 @@
     "migrate": "tsx src/migrate.ts",
     "test": "vitest run",
     "seed": "tsx src/seed.ts",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "worker": "tsx watch src/worker.ts"
   },
   "dependencies": {
+    "bullmq": "^6.9.1",
     "csv-parse": "^7.0.3",
     "express": "^5.3.0",
     "ioredis": "^6.2.0",

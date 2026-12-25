@@ -29,5 +29,6 @@ function toAppError(error: any): AppError {
     return new AppError(422, 'Some fields are not valid', { countryCode: 'Is not supported' });
   }
   if (error?.type === 'entity.parse.failed') return new AppError(400, 'The request is not valid JSON');
+  if (error?.type === 'entity.too.large') return new AppError(413, 'The file is too large. The maximum is 5 MB.');
   return new AppError(500, 'Something went wrong. Please try again.');
 }
