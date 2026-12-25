@@ -1,0 +1,5 @@
+{
+  "name": "salary-manager",
+  "private": true,
+  "workspaces": ["apps/*"]
+}
