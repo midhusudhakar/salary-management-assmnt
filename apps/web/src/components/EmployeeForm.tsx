@@ -22,10 +22,15 @@ export function EmployeeForm({ employee, reference, onClose }: Props) {
       employmentType: employee?.employmentType ?? 'full_time',
       salary: (employee?.salary ?? '') as number | string,
       hireDate: employee?.hireDate ?? '',
+      salaryReason: '',
     },
   });
   const currencyOf = (code: string | null) => reference.countries.find((country) => country.code === code)?.currency;
   const currency = currencyOf(form.values.countryCode);
+
+  const salaryChanged =
+    employee !== null &&
+    (Number(form.values.salary) !== employee.salary || form.values.countryCode !== employee.countryCode);
 
   const save = useMutation({
     mutationFn: (values: typeof form.values) => {
@@ -77,6 +82,13 @@ export function EmployeeForm({ employee, reference, onClose }: Props) {
             placeholder={currency ? '' : 'Choose a country first'}
             {...form.getInputProps('salary')}
           />
+          {salaryChanged && (
+            <TextInput
+              label="Reason for the salary change"
+              placeholder="For example: promotion"
+              {...form.getInputProps('salaryReason')}
+            />
+          )}
           <Select
             label="Employment type"
             withAsterisk

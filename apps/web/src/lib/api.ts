@@ -16,6 +16,14 @@ export interface Employee extends EmployeeInput {
   version: number;
 }
 
+export interface SalaryChange {
+  id: number;
+  salary: number;
+  currency: string;
+  reason: string;
+  changedAt: string;
+}
+
 export interface Reference {
   countries: { code: string; name: string; currency: string }[];
   jobTitles: string[];

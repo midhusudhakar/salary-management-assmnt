@@ -1,11 +1,12 @@
 'use client';
 
-import { Alert, Button, Group, Modal, Pagination, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Modal, Pagination, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { EmployeeForm } from '@/components/EmployeeForm';
+import { SalaryHistory } from '@/components/SalaryHistory';
 import { formatMoney, formatNumber, request, type Employee, type Reference } from '@/lib/api';
 
 const PAGE_SIZE = 20;
@@ -23,6 +24,7 @@ export default function EmployeesPage() {
   const [department, setDepartment] = useState<string | null>(null);
   const [sort, setSort] = useState('fullName:asc');
   const [page, setPage] = useState(1);
+  const [viewing, setViewing] = useState<Employee | null>(null);
   const [editing, setEditing] = useState<Employee | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Employee | null>(null);
 
@@ -102,7 +104,7 @@ export default function EmployeesPage() {
             {items.map((employee) => (
               <Table.Tr key={employee.id}>
                 <Table.Td>
-                  {employee.fullName}
+                  <Anchor component="button" type="button" size="sm" onClick={() => setViewing(employee)}>{employee.fullName}</Anchor>
                   <Text size="xs" c="dimmed">{employee.email}</Text>
                 </Table.Td>
                 <Table.Td>{employee.jobTitle}</Table.Td>
@@ -124,6 +126,7 @@ export default function EmployeesPage() {
       {employees.data && total === 0 && <Text ta="center" c="dimmed">No employees match these filters.</Text>}
       <Pagination total={Math.ceil(total / PAGE_SIZE)} value={page} onChange={setPage} />
 
+      {viewing && <SalaryHistory employee={viewing} onClose={() => setViewing(null)} />}
       {editing && reference.data && (
         <EmployeeForm employee={editing === 'new' ? null : editing} reference={reference.data} onClose={() => setEditing(null)} />
       )}
