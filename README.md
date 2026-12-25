@@ -55,6 +55,12 @@ containers that share external data stores. See [architecture](docs/architecture
 `make deploy` starts the app in production mode behind a password and prints a public HTTPS link. A free Cloudflare tunnel connects
 the link to this machine, so no cloud account is needed. The link works while the machine is on, and a new start can change it.
 
+**Sign in to the live version**
+
+- **Username:** `hr`
+- **Password:** exactly the password you entered when you ran `make deploy` for the first time. It is not saved in this
+  repository. To choose a new one, run `make deploy-stop`, delete `deploy/.env` and run `make deploy` again.
+
 ## Commands
 
 | Command | What it does |
@@ -96,11 +102,3 @@ Everything is under `/api/v1`. Errors always look like `{ "error": { "message", 
 | `APP_ROLE` | `all` | `web`, `api`, `worker`, or `setup` for migrations and seed only |
 | `SEED` | `true` | `false` keeps a new database empty |
 | `API_URL` | `http://127.0.0.1:4000` | Where the website finds the API |
-
-## Not included yet
-
-**Kubernetes** is a possible later step. The app already runs as separate containers with external data stores, which is what
-Kubernetes needs. What is missing are its configuration files, and automatic growth when it gets busy.
-
-The app itself has **no sign-in**. Only the live version asks for one shared password. So don't put real salaries in it. Sign-in,
-roles and a record of who viewed what come first before real use. After that come tested backups and monitoring.
