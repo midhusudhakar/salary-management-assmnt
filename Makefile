@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup dev restart logs psql seed test apitest uitest report typecheck build up up-scaled down clean
+.PHONY: help setup dev restart logs psql seed test apitest uitest report typecheck build up up-scaled deploy deploy-stop down clean
 
 export PORT ?= 3000
 DEV := docker compose
@@ -7,6 +7,7 @@ PROD := docker compose -f compose.prod.yaml
 # An empty file that remembers when we last built the image
 BUILT := node_modules/.image-built
 SCALED := docker compose -f compose.scaled.yaml
+LIVE := docker compose -f deploy/compose.yaml
 API ?= 2
 WORKER ?= 1
 
@@ -72,12 +73,18 @@ up-scaled: build ## Start many containers: make up-scaled API=3 WORKER=2
 	$(SCALED) up -d --wait --scale api=$(API) --scale worker=$(WORKER)
 	@echo "Open http://localhost:$(PORT)"
 
-down: ## Stop everything and keep the data
+deploy: build ## Start the live version on this machine and print its public link
+	./scripts/deploy.sh
+
+deploy-stop: ## Take the live version offline and keep its data
+	$(LIVE) down
+
+down: ## Stop everything except the live version, and keep the data
 	$(DEV) down
 	$(PROD) down
 	$(SCALED) down
 
-clean: ## Stop everything and DELETE all data
+clean: ## The same, and DELETE the data
 	$(DEV) down -v
 	$(PROD) down -v
 	$(SCALED) down -v

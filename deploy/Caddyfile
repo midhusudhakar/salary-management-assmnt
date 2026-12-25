@@ -1,0 +1,10 @@
+# SITE_USER and SITE_PASSWORD_HASH come from deploy/.env, which never goes into git.
+:80 {
+    basic_auth {
+        {$SITE_USER} {$SITE_PASSWORD_HASH}
+    }
+    encode gzip
+    reverse_proxy app:3000 {
+        header_up -Authorization
+    }
+}

@@ -1,0 +1,28 @@
+# The live version: production mode behind a password, with a public link through a free Cloudflare tunnel.
+# Start it with `make deploy`. It has its own data and uses no port, so development can keep running next to it.
+name: salary-manager-live
+services:
+  app:
+    image: salary-manager
+    environment:
+      APP_ENV: production
+    volumes: ["data:/data"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  # Asks for the password before anything reaches the app.
+  caddy:
+    image: caddy:2
+    env_file: [.env]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    restart: unless-stopped
+
+  # Connects to Cloudflare from the inside, so no port of this machine is open to the internet.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://caddy:80
+    depends_on: [caddy]
+    restart: unless-stopped
+
+volumes:
+  data:
