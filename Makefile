@@ -1,11 +1,14 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup dev restart logs psql seed test apitest uitest report typecheck build up down clean
+.PHONY: help setup dev restart logs psql seed test apitest uitest report typecheck build up up-scaled down clean
 
 export PORT ?= 3000
 DEV := docker compose
 PROD := docker compose -f compose.prod.yaml
 # An empty file that remembers when we last built the image
 BUILT := node_modules/.image-built
+SCALED := docker compose -f compose.scaled.yaml
+API ?= 2
+WORKER ?= 1
 
 help: ## Show all commands
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -15,6 +18,7 @@ setup: ## Install Docker, Node.js and the project's packages where missing
 
 dev: $(BUILT) ## Start for development, with live reload
 	$(PROD) down
+	$(SCALED) down
 	$(DEV) up -d --wait
 	@echo "Open http://localhost:3000"
 
@@ -58,13 +62,22 @@ $(BUILT): Dockerfile package.json package-lock.json $(wildcard apps/*/package.js
 
 up: build ## Build and start in production mode
 	$(DEV) down
+	$(SCALED) down
 	$(PROD) up -d --wait
+	@echo "Open http://localhost:$(PORT)"
+
+up-scaled: build ## Start many containers: make up-scaled API=3 WORKER=2
+	$(DEV) down
+	$(PROD) down
+	$(SCALED) up -d --wait --scale api=$(API) --scale worker=$(WORKER)
 	@echo "Open http://localhost:$(PORT)"
 
 down: ## Stop everything and keep the data
 	$(DEV) down
 	$(PROD) down
+	$(SCALED) down
 
 clean: ## Stop everything and DELETE all data
 	$(DEV) down -v
 	$(PROD) down -v
+	$(SCALED) down -v

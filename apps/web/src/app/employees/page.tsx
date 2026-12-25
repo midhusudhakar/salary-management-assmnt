@@ -6,6 +6,7 @@ import { notifications } from '@mantine/notifications';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { EmployeeForm } from '@/components/EmployeeForm';
+import { ImportDialog } from '@/components/ImportDialog';
 import { SalaryHistory } from '@/components/SalaryHistory';
 import { formatMoney, formatNumber, request, type Employee, type Reference } from '@/lib/api';
 
@@ -26,6 +27,7 @@ export default function EmployeesPage() {
   const [page, setPage] = useState(1);
   const [viewing, setViewing] = useState<Employee | null>(null);
   const [editing, setEditing] = useState<Employee | 'new' | null>(null);
+  const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<Employee | null>(null);
 
   const [sortField, order] = sort.split(':');
@@ -54,7 +56,10 @@ export default function EmployeesPage() {
           <Title order={2}>Employees</Title>
           <Text c="dimmed" size="sm">{employees.data ? `${formatNumber(total)} found` : 'Loading'}</Text>
         </div>
-        <Button disabled={!reference.data} onClick={() => setEditing('new')}>Add employee</Button>
+        <Group>
+          <Button variant="default" onClick={() => setImporting(true)}>Import</Button>
+          <Button disabled={!reference.data} onClick={() => setEditing('new')}>Add employee</Button>
+        </Group>
       </Group>
 
       <Group>
@@ -130,6 +135,7 @@ export default function EmployeesPage() {
       {editing && reference.data && (
         <EmployeeForm employee={editing === 'new' ? null : editing} reference={reference.data} onClose={() => setEditing(null)} />
       )}
+      {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {deleting && <DeleteDialog employee={deleting} onClose={() => setDeleting(null)} />}
     </Stack>
   );

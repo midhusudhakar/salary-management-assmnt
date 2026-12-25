@@ -30,6 +30,14 @@ export interface Reference {
   departments: string[];
 }
 
+export interface Import {
+  id: string;
+  status: 'queued' | 'completed' | 'failed';
+  totalRows: number;
+  importedRows: number;
+  errors: { row: number; message: string }[];
+}
+
 export class ApiError extends Error {
   constructor(message: string, readonly fields: Record<string, string> = {}) {
     super(message);
@@ -37,11 +45,22 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(`/api/v1${path}`, {
+  return send(path, {
     method,
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+}
+
+export const uploadCsv = (file: File) =>
+  send<Import>(`/imports?${new URLSearchParams({ fileName: file.name })}`, {
+    method: 'POST',
+    headers: { 'content-type': 'text/csv' },
+    body: file,
+  });
+
+async function send<T>(path: string, options: RequestInit): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, options);
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (response.ok && data) return data;

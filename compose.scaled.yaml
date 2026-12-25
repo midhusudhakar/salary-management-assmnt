@@ -1,0 +1,50 @@
+# The layout for many users, on one machine: separate containers for the website, the API and the
+# workers, all from the same image, which share one external PostgreSQL and Redis. Start it with `make up-scaled`.
+name: salary-manager-scaled
+
+x-app: &app
+  image: salary-manager
+  restart: unless-stopped
+  depends_on:
+    setup: { condition: service_completed_successfully }
+    redis: { condition: service_started }
+x-stores: &stores
+  DATABASE_URL: postgres://salary:demo@postgres:5432/salary
+  REDIS_URL: redis://redis:6379
+
+services:
+  web:
+    <<: *app
+    environment: { APP_ENV: production, APP_ROLE: web, API_URL: "http://api:4000" }
+    ports: ["${PORT:-3000}:3000"]
+    depends_on: { api: { condition: service_healthy } }
+  api:
+    <<: *app
+    environment: { <<: *stores, APP_ENV: production, APP_ROLE: api }
+  worker:
+    <<: *app
+    environment: { <<: *stores, APP_ENV: production, APP_ROLE: worker }
+
+  # Creates the tables and seeds a new database, once, before the others start.
+  setup:
+    image: salary-manager
+    environment: { <<: *stores, APP_ENV: production, APP_ROLE: setup }
+    depends_on: { postgres: { condition: service_healthy } }
+
+  # These two play the part of managed services in the cloud.
+  postgres:
+    image: postgres:17-bookworm
+    environment: { POSTGRES_USER: salary, POSTGRES_PASSWORD: demo }
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, salary]
+      interval: 1s
+      retries: 60
+  redis:
+    image: redis:7.4-bookworm
+    command: [--appendonly, "yes"]
+    volumes: ["redis:/data"]
+
+volumes:
+  postgres:
+  redis:
