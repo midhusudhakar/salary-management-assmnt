@@ -14,11 +14,12 @@ RUN usermod --non-unique --uid "$USER_ID" postgres && install -d -o postgres /da
 USER postgres
 COPY --chown=postgres package.json package-lock.json ./
 COPY --chown=postgres apps/api/package.json apps/api/
+COPY --chown=postgres apps/web/package.json apps/web/
 RUN npm ci
 COPY --chown=postgres apps apps
 COPY docker docker
 VOLUME /data
-EXPOSE 4000
+EXPOSE 3000 4000
 HEALTHCHECK --interval=5s --start-period=60s --start-interval=1s \
   CMD node -e "fetch('http://127.0.0.1:4000/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 ENTRYPOINT ["docker/entrypoint.sh"]

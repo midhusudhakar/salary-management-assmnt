@@ -1,0 +1,114 @@
+'use client';
+
+import { Alert, Group, Pagination, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { formatMoney, formatNumber, request, type Employee, type Reference } from '@/lib/api';
+
+const PAGE_SIZE = 20;
+const SORTS = [
+  { value: 'fullName:asc', label: 'Name' },
+  { value: 'salary:desc', label: 'Highest salary' },
+  { value: 'salary:asc', label: 'Lowest salary' },
+  { value: 'hireDate:desc', label: 'Newest first' },
+];
+
+export default function EmployeesPage() {
+  const [search, setSearch] = useState('');
+  const [debouncedSearch] = useDebouncedValue(search, 250);
+  const [country, setCountry] = useState<string | null>(null);
+  const [department, setDepartment] = useState<string | null>(null);
+  const [sort, setSort] = useState('fullName:asc');
+  const [page, setPage] = useState(1);
+
+  const [sortField, order] = sort.split(':');
+  const query = new URLSearchParams({ search: debouncedSearch, sort: sortField!, order: order!, page: String(page), pageSize: String(PAGE_SIZE) });
+  if (country) query.set('country', country);
+  if (department) query.set('department', department);
+
+  const reference = useQuery({ queryKey: ['reference'], queryFn: () => request<Reference>('/reference') });
+  const employees = useQuery({
+    queryKey: ['employees', query.toString()],
+    queryFn: () => request<{ items: Employee[]; total: number }>(`/employees?${query}`),
+    placeholderData: keepPreviousData, // keep the old page visible while the next one loads
+  });
+
+  // Every filter starts again at the first page.
+  const filter = <T,>(set: (value: T) => void) => (value: T) => {
+    set(value);
+    setPage(1);
+  };
+  const { items = [], total = 0 } = employees.data ?? {};
+
+  return (
+    <Stack>
+      <div>
+        <Title order={2}>Employees</Title>
+        <Text c="dimmed" size="sm">{employees.data ? `${formatNumber(total)} found` : 'Loading'}</Text>
+      </div>
+
+      <Group>
+        <TextInput
+          flex={1}
+          miw={220}
+          aria-label="Search"
+          placeholder="Search by name or email"
+          value={search}
+          onChange={(event) => filter(setSearch)(event.currentTarget.value)}
+        />
+        <Select
+          aria-label="Country"
+          placeholder="All countries"
+          clearable
+          searchable
+          data={reference.data?.countries.map(({ code, name }) => ({ value: code, label: name }))}
+          value={country}
+          onChange={filter(setCountry)}
+        />
+        <Select
+          aria-label="Department"
+          placeholder="All departments"
+          clearable
+          data={reference.data?.departments}
+          value={department}
+          onChange={filter(setDepartment)}
+        />
+        <Select aria-label="Sort by" allowDeselect={false} data={SORTS} value={sort} onChange={(value) => value && filter(setSort)(value)} />
+      </Group>
+
+      {employees.isError && <Alert color="red">{employees.error.message}</Alert>}
+      <Table.ScrollContainer minWidth={900}>
+        <Table highlightOnHover>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Name</Table.Th>
+              <Table.Th>Job title</Table.Th>
+              <Table.Th>Department</Table.Th>
+              <Table.Th>Country</Table.Th>
+              <Table.Th ta="right">Yearly salary</Table.Th>
+              <Table.Th>Hired</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {items.map((employee) => (
+              <Table.Tr key={employee.id}>
+                <Table.Td>
+                  {employee.fullName}
+                  <Text size="xs" c="dimmed">{employee.email}</Text>
+                </Table.Td>
+                <Table.Td>{employee.jobTitle}</Table.Td>
+                <Table.Td>{employee.department}</Table.Td>
+                <Table.Td>{employee.countryName}</Table.Td>
+                <Table.Td ta="right">{formatMoney(employee.salary, employee.currency)}</Table.Td>
+                <Table.Td>{employee.hireDate}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      {employees.data && total === 0 && <Text ta="center" c="dimmed">No employees match these filters.</Text>}
+      <Pagination total={Math.ceil(total / PAGE_SIZE)} value={page} onChange={setPage} />
+    </Stack>
+  );
+}

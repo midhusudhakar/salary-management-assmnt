@@ -1,0 +1,46 @@
+export interface EmployeeInput {
+  fullName: string;
+  email: string;
+  jobTitle: string;
+  department: string;
+  countryCode: string;
+  employmentType: string;
+  salary: number;
+  hireDate: string;
+}
+
+export interface Employee extends EmployeeInput {
+  id: number;
+  countryName: string;
+  currency: string;
+  version: number;
+}
+
+export interface Reference {
+  countries: { code: string; name: string; currency: string }[];
+  jobTitles: string[];
+  departments: string[];
+}
+
+export class ApiError extends Error {
+  constructor(message: string, readonly fields: Record<string, string> = {}) {
+    super(message);
+  }
+}
+
+export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, {
+    method,
+    headers: body ? { 'content-type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => null);
+  if (response.ok && data) return data;
+  throw new ApiError(data?.error?.message ?? 'The server did not answer. Please try again.', data?.error?.fields);
+}
+
+export const formatMoney = (amount: number, currency: string) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
+
+export const formatNumber = (value: number) => new Intl.NumberFormat('en-US').format(value);

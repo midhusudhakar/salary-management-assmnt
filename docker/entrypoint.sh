@@ -41,6 +41,8 @@ npm run migrate -w api
 npm run seed -w api # does nothing unless the database is new
 npm run dev -w api &
 apps+=($!)
+npm run dev -w web &
+apps+=($!)
 
 wait -n || true
 echo 'A process stopped, so the container stops too' >&2

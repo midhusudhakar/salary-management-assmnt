@@ -3,3 +3,6 @@ dist/
 .next/
 reports/
 .env
+next-env.d.ts
+*.tsbuildinfo
+AGENTS.md
