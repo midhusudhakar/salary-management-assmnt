@@ -1,9 +1,10 @@
 'use client';
 
-import { Alert, Group, Pagination, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { EmployeeForm } from '@/components/EmployeeForm';
 import { formatMoney, formatNumber, request, type Employee, type Reference } from '@/lib/api';
 
 const PAGE_SIZE = 20;
@@ -21,6 +22,7 @@ export default function EmployeesPage() {
   const [department, setDepartment] = useState<string | null>(null);
   const [sort, setSort] = useState('fullName:asc');
   const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<Employee | 'new' | null>(null);
 
   const [sortField, order] = sort.split(':');
   const query = new URLSearchParams({ search: debouncedSearch, sort: sortField!, order: order!, page: String(page), pageSize: String(PAGE_SIZE) });
@@ -43,10 +45,13 @@ export default function EmployeesPage() {
 
   return (
     <Stack>
-      <div>
-        <Title order={2}>Employees</Title>
-        <Text c="dimmed" size="sm">{employees.data ? `${formatNumber(total)} found` : 'Loading'}</Text>
-      </div>
+      <Group justify="space-between">
+        <div>
+          <Title order={2}>Employees</Title>
+          <Text c="dimmed" size="sm">{employees.data ? `${formatNumber(total)} found` : 'Loading'}</Text>
+        </div>
+        <Button disabled={!reference.data} onClick={() => setEditing('new')}>Add employee</Button>
+      </Group>
 
       <Group>
         <TextInput
@@ -88,6 +93,7 @@ export default function EmployeesPage() {
               <Table.Th>Country</Table.Th>
               <Table.Th ta="right">Yearly salary</Table.Th>
               <Table.Th>Hired</Table.Th>
+              <Table.Th />
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -102,6 +108,9 @@ export default function EmployeesPage() {
                 <Table.Td>{employee.countryName}</Table.Td>
                 <Table.Td ta="right">{formatMoney(employee.salary, employee.currency)}</Table.Td>
                 <Table.Td>{employee.hireDate}</Table.Td>
+                <Table.Td>
+                  <Button size="compact-sm" variant="subtle" onClick={() => setEditing(employee)}>Edit</Button>
+                </Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
@@ -109,6 +118,10 @@ export default function EmployeesPage() {
       </Table.ScrollContainer>
       {employees.data && total === 0 && <Text ta="center" c="dimmed">No employees match these filters.</Text>}
       <Pagination total={Math.ceil(total / PAGE_SIZE)} value={page} onChange={setPage} />
+
+      {editing && reference.data && (
+        <EmployeeForm employee={editing === 'new' ? null : editing} reference={reference.data} onClose={() => setEditing(null)} />
+      )}
     </Stack>
   );
 }

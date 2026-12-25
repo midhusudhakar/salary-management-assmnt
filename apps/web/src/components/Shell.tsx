@@ -1,6 +1,7 @@
 'use client';
 
 import { AppShell, Container, Group, MantineProvider, NavLink, Text } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -14,6 +15,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <MantineProvider>
+        <Notifications position="bottom-left" />
         <AppShell header={{ height: 56 }} padding="lg">
           <AppShell.Header>
             <Container size="xl" h="100%">
