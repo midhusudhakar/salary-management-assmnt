@@ -23,8 +23,11 @@ export const employeeInput = z.object({
   hireDate: z.iso.date('Must be a date'),
 });
 
-// An update also sends the version it was based on.
-export const employeeUpdate = employeeInput.extend({ version: z.int().positive() });
+// An update also sends the version it was based on, and can say why the salary changed.
+export const employeeUpdate = employeeInput.extend({
+  version: z.int().positive(),
+  salaryReason: z.string().trim().max(200, 'Is too long').default(''),
+});
 
 export const listQuery = z.object({
   search: z.string().trim().max(100).default(''),

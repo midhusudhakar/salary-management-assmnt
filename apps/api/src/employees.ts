@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { pool } from './db.js';
+import type pg from 'pg';
+import { pool, transaction } from './db.js';
 import { AppError } from './errors.js';
 import { DEPARTMENTS, employeeInput, employeeUpdate, idParam, listQuery, type EmployeeInput } from './validation.js';
 
@@ -39,28 +40,58 @@ employees.get('/:id', async (req, res) => {
   res.json(await findEmployee(idParam.parse(req.params).id));
 });
 
-employees.post('/', async (req, res) => {
+employees.get('/:id/salary-history', async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  await findEmployee(id);
   const { rows } = await pool.query(
-    `INSERT INTO employees
-       (full_name, email, job_title, department, country_code, employment_type, salary, hire_date)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    toRow(employeeInput.parse(req.body)),
+    `SELECT id, salary, currency, reason, changed_at AS "changedAt"
+     FROM salary_changes WHERE employee_id = $1 ORDER BY id DESC`,
+    [id],
   );
-  res.status(201).json(await findEmployee(rows[0].id));
+  res.json({ items: rows });
+});
+
+employees.post('/', async (req, res) => {
+  const input = employeeInput.parse(req.body);
+  const id = await transaction(async (client) => {
+    const { rows } = await client.query(
+      `INSERT INTO employees
+         (full_name, email, job_title, department, country_code, employment_type, salary, hire_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      toRow(input),
+    );
+    await recordSalary(client, rows[0].id, 'Starting salary');
+    return rows[0].id;
+  });
+  res.status(201).json(await findEmployee(id));
 });
 
 employees.put('/:id', async (req, res) => {
   const { id } = idParam.parse(req.params);
-  const { version, ...input } = employeeUpdate.parse(req.body);
-  // Matches nothing if someone else saved first, because their save raised the version.
-  const { rowCount } = await pool.query(
-    `UPDATE employees SET full_name = $1, email = $2, job_title = $3, department = $4, country_code = $5,
-       employment_type = $6, salary = $7, hire_date = $8, version = version + 1, updated_at = now()
-     WHERE id = $9 AND version = $10 AND deleted_at IS NULL`,
-    [...toRow(input), id, version],
-  );
+  const { version, salaryReason, ...input } = employeeUpdate.parse(req.body);
+  const saved = await transaction(async (client) => {
+    // Matches nothing if someone else saved first, because their save raised the version.
+    const { rows } = await client.query(
+      `SELECT salary, country_code AS "countryCode" FROM employees
+       WHERE id = $1 AND version = $2 AND deleted_at IS NULL FOR UPDATE`,
+      [id, version],
+    );
+    const before = rows[0];
+    if (!before) return false;
+
+    await client.query(
+      `UPDATE employees SET full_name = $1, email = $2, job_title = $3, department = $4, country_code = $5,
+         employment_type = $6, salary = $7, hire_date = $8, version = version + 1, updated_at = now()
+       WHERE id = $9`,
+      [...toRow(input), id],
+    );
+    if (before.salary !== input.salary || before.countryCode !== input.countryCode) {
+      await recordSalary(client, id, salaryReason || 'No reason given');
+    }
+    return true;
+  });
   const employee = await findEmployee(id); // 404 if the employee is gone
-  if (rowCount === 0) throw new AppError(409, 'Someone else changed this employee. Reload and try again.');
+  if (!saved) throw new AppError(409, 'Someone else changed this employee. Reload and try again.');
   res.json(employee);
 });
 
@@ -88,6 +119,15 @@ reference.get('/', async (_req, res) => {
     departments: DEPARTMENTS,
   });
 });
+
+/** Adds the current salary to the history. Runs in the same transaction as the change itself. */
+const recordSalary = (client: pg.PoolClient, id: number, reason: string) =>
+  client.query(
+    `INSERT INTO salary_changes (employee_id, salary, currency, reason)
+     SELECT e.id, e.salary, c.currency, $2
+     FROM employees e JOIN countries c ON c.code = e.country_code WHERE e.id = $1`,
+    [id, reason],
+  );
 
 async function findEmployee(id: number) {
   const { rows } = await pool.query(`${SELECT} WHERE e.id = $1 AND e.deleted_at IS NULL`, [id]);
