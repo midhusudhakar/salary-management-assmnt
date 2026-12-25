@@ -1,7 +1,13 @@
 import { app } from './app.js';
+import { pool } from './db.js';
 
 const port = Number(process.env.PORT ?? 4000);
 const server = app.listen(port, () => console.log(`API on http://localhost:${port}`));
 
-// On shutdown, finish running requests before stopping.
-process.on('SIGTERM', () => server.close());
+// A lost idle connection must not crash the API; the pool opens a new one.
+pool.on('error', (error) => console.error('Database connection lost:', error.message));
+
+// On shutdown, finish running requests before closing the database.
+process.on('SIGTERM', () => {
+  server.close(() => void pool.end());
+});
