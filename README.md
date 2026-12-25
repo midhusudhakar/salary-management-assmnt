@@ -14,6 +14,12 @@ make setup   # once per machine
 make up      # build, start and seed, then open http://localhost:3000
 ```
 
+Before you start:
+
+- **Ubuntu or Debian:** run `sudo apt-get install -y git make curl`. If `make setup` installs Docker, sign out and in again before `make up`.
+- **macOS:** install [Homebrew](https://brew.sh) first, and open Docker Desktop once after `make setup`.
+- **Windows:** use Ubuntu in WSL.
+
 The first start creates 10,000 employees. A restart keeps your data and never seeds again.
 
 ## What it does
