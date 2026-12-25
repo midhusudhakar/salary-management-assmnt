@@ -1,9 +1,11 @@
 FROM node:22-bookworm-slim AS node
+FROM redis:7.4-bookworm AS redis
 
-# One image for development and production, with both PostgreSQL and Node.js.
+# One image for development and production, with PostgreSQL, Redis and Node.js.
 # APP_ENV chooses the mode when the container starts.
 FROM postgres:17-bookworm
 COPY --from=node /usr/local /usr/local
+COPY --from=redis /usr/local/bin/redis-server /usr/local/bin/redis-cli /usr/local/bin/
 ENV PGDATA=/data/postgres PGHOST=127.0.0.1 PGUSER=salary PGDATABASE=postgres
 WORKDIR /app
 

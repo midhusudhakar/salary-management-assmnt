@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import type pg from 'pg';
 import { z } from 'zod';
+import { createCache } from './cache.js';
 import { pool } from './db.js';
 import { AppError } from './errors.js';
+import { redis } from './redis.js';
 
 type Db = Pick<pg.Pool, 'query'>;
 
@@ -56,19 +58,30 @@ export async function payGaps(db: Db, limit = 10) {
   return rows;
 }
 
+/** Insights read every salary, so we keep the results until an employee changes. */
+export const insightsCache = createCache(redis, 'insights');
+
+/** Answers from the cache if possible. The X-Cache header shows whether it was. */
+async function send(res: Response, key: string, compute: () => Promise<unknown>) {
+  const { value, hit } = await insightsCache.get(key, compute);
+  res.set('X-Cache', hit ? 'hit' : 'miss').json({ items: value });
+}
+
 export const insights = Router();
 
 insights.get('/countries', async (_req, res) => {
-  res.json({ items: await countryStats(pool) });
+  await send(res, 'countries', () => countryStats(pool));
 });
 
 insights.get('/countries/:code/job-titles', async (req, res) => {
   const { code } = z.object({ code: z.string().length(2).toUpperCase() }).parse(req.params);
-  const items = await jobTitleStats(pool, code);
-  if (items.length === 0) throw new AppError(404, 'Nobody is employed in this country');
-  res.json({ items });
+  await send(res, `job-titles:${code}`, async () => {
+    const items = await jobTitleStats(pool, code);
+    if (items.length === 0) throw new AppError(404, 'Nobody is employed in this country');
+    return items;
+  });
 });
 
 insights.get('/pay-gaps', async (_req, res) => {
-  res.json({ items: await payGaps(pool) });
+  await send(res, 'pay-gaps', () => payGaps(pool));
 });

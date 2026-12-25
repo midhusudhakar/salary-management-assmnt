@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type pg from 'pg';
 import { pool, transaction } from './db.js';
 import { AppError } from './errors.js';
+import { insightsCache } from './insights.js';
 import { DEPARTMENTS, employeeInput, employeeUpdate, idParam, listQuery, type EmployeeInput } from './validation.js';
 
 const SELECT = `
@@ -63,6 +64,7 @@ employees.post('/', async (req, res) => {
     await recordSalary(client, rows[0].id, 'Starting salary');
     return rows[0].id;
   });
+  await insightsCache.clear();
   res.status(201).json(await findEmployee(id));
 });
 
@@ -92,6 +94,7 @@ employees.put('/:id', async (req, res) => {
   });
   const employee = await findEmployee(id); // 404 if the employee is gone
   if (!saved) throw new AppError(409, 'Someone else changed this employee. Reload and try again.');
+  await insightsCache.clear();
   res.json(employee);
 });
 
@@ -102,6 +105,7 @@ employees.delete('/:id', async (req, res) => {
     [id],
   );
   if (rowCount === 0) throw new AppError(404, 'Employee not found');
+  await insightsCache.clear();
   res.status(204).end();
 });
 

@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { pool } from './db.js';
+import { insightsCache } from './insights.js';
+import { redis } from './redis.js';
 import { generateEmployees, type SeedEmployee } from './seed-data.js';
 
 const COUNT = 10_000;
@@ -50,6 +52,7 @@ try {
     await client.query('INSERT INTO seed_runs (employee_count) VALUES ($1)', [COUNT]);
   }
   await client.query('COMMIT');
+  await insightsCache.clear();
 
   if (rows[0]!.fresh) {
     await client.query('ANALYZE employees'); // fresh statistics, so the first queries are fast
@@ -60,4 +63,5 @@ try {
 } finally {
   client.release(true);
   await pool.end();
+  redis.disconnect();
 }

@@ -39,6 +39,16 @@ else
   echo 'Database: external PostgreSQL'
 fi
 
+# The same switch for Redis.
+if [[ -z "${REDIS_URL:-}" ]]; then
+  echo 'Redis: built-in'
+  mkdir -p /data/redis
+  redis-server --bind 127.0.0.1 --dir /data/redis --appendonly yes --loglevel warning &
+  stores+=($!)
+else
+  echo 'Redis: external'
+fi
+
 # Wait up to 60 seconds for the database, wherever it runs.
 for _ in {1..300}; do
   if pg_isready -q -d "$DATABASE_URL"; then break; fi
