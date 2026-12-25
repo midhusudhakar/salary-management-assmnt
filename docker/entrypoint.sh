@@ -38,6 +38,7 @@ for _ in {1..300}; do
 done
 
 npm run migrate -w api
+npm run seed -w api # does nothing unless the database is new
 npm run dev -w api &
 apps+=($!)
 

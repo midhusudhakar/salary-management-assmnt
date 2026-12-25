@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build dev restart logs psql test typecheck down clean
+.PHONY: help setup build dev restart logs psql test typecheck down clean seed
 
 DEV := docker compose
 
@@ -36,3 +36,6 @@ down: ## Stop everything and keep the data
 
 clean: ## Stop everything and DELETE all data
 	$(DEV) down -v
+
+seed: ## Delete all development employees and create 10,000 new ones
+	$(DEV) exec -T app npm run seed -w api -- --reset
