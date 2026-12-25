@@ -1,0 +1,19 @@
+# Development: the whole system in one container, using the source code on this machine.
+name: salary-manager
+services:
+  app:
+    image: salary-manager-dev
+    build:
+      context: .
+      target: dev
+      args:
+        USER_ID: ${USER_ID:-1000}
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./apps:/app/apps # your edits are visible in the container at once
+      - data:/data # the database survives a restart and a rebuild
+    stop_grace_period: 30s
+
+volumes:
+  data:
